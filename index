@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FIFA World Cup 2026 - Llave Interactiva</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Arial', sans-serif;
+    background: #0d0d0d;
+    background-image: radial-gradient(circle at 50% 0%, #1c1c1c 0%, #0a0a0a 60%);
+    color: #fff;
+    padding: 24px 10px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+
+  .header h1 {
+    font-size: 2.6em;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #fff;
+    text-shadow:
+      2px 0 0 #ff3b3b,
+      -2px 0 0 #2e7dff,
+      0 2px 0 #2ecc71,
+      0 -2px 0 #ff3b3b;
+    display: inline-block;
+  }
+
+  .header p {
+    color: #999;
+    margin-top: 8px;
+    font-size: 0.95em;
+  }
+
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+
+  .reset-btn, .download-btn {
+    padding: 9px 22px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 0.95em;
+  }
+
+  .reset-btn {
+    background: linear-gradient(135deg, #ff6b00, #ffae00);
+    color: #1a1a1a;
+  }
+  .reset-btn:hover { filter: brightness(1.1); }
+
+  .download-btn {
+    background: linear-gradient(135deg, #2ecc71, #1abc9c);
+    color: #0d2b1f;
+  }
+  .download-btn:hover { filter: brightness(1.1); }
+  .download-btn:disabled { opacity: 0.6; cursor: wait; filter:none; }
+
+  #capture-area {
+    padding: 20px 10px 6px;
+  }
+
+  .capture-footer {
+    text-align: center;
+    font-size: 0.7em;
+    color: #555;
+    margin-top: 18px;
+    letter-spacing: 1px;
+  }
+
+  .scroll-wrap {
+    overflow-x: auto;
+    padding-bottom: 10px;
+  }
+
+  .tournament-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 6px;
+    min-width: 1500px;
+    margin: 0 auto;
+  }
+
+  .bracket-side {
+    display: flex;
+    align-items: flex-start;
+    gap: 0;
+    --bh: 568px;
+  }
+
+  .round-wrapper {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .round-col {
+    height: var(--bh);
+    width: 158px;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .cell {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    position: relative;
+  }
+
+  .match-box {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid #333;
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 9px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: all .15s;
+    user-select: none;
+  }
+  .team:first-child { border-bottom: 1px solid #2a2a2a; }
+  .team:hover { background: rgba(255,204,0,0.12); border-color:#ffcc00; }
+  .team.selected { background: linear-gradient(90deg, rgba(255,204,0,.25), transparent); border-color:#ffcc00; font-weight:bold; }
+  .team.disabled { cursor:default; color:#666; }
+  .team.disabled:hover { background:transparent; border-color:transparent; }
+
+  .flag { font-size: 1.3em; min-width: 22px; text-align:center; }
+  .team-name { flex:1; font-size: 0.82em; white-space: nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .check { color:#ffcc00; font-size:0.8em; }
+
+  .round-label {
+    margin-top: 8px;
+    font-size: 0.72em;
+    letter-spacing: 1.5px;
+    color: #888;
+    font-weight: bold;
+    text-transform: uppercase;
+  }
+
+  .connector-col {
+    height: var(--bh);
+    width: 26px;
+    display: flex;
+    flex-direction: column;
+  }
+  .connector-col.mirror { transform: scaleX(-1); }
+
+  .conn-cell { flex:1; position:relative; }
+  .conn-cell .line { position:absolute; background:#555; }
+  .v-line   { left:50%; top:25%; bottom:25%; width:2px; transform:translateX(-1px); }
+  .h-top    { left:0; top:25%; width:50%; height:2px; }
+  .h-bottom { left:0; top:75%; width:50%; height:2px; }
+  .h-out    { left:50%; top:50%; width:50%; height:2px; }
+  .h-straight { left:0; top:50%; width:100%; height:2px; }
+
+  .center-col {
+    height: 568px;
+    width: 240px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+  }
+
+  .center-title {
+    font-size: 0.85em;
+    letter-spacing: 2px;
+    color: #aaa;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+  }
+
+  .trophy {
+    font-size: 3.2em;
+    margin-bottom: 8px;
+  }
+
+  .final-box {
+    background: linear-gradient(135deg, rgba(255,204,0,0.12), rgba(255,140,0,0.06));
+    border: 2px solid #ffcc00;
+    border-radius: 10px;
+    padding: 16px 14px;
+    min-width: 200px;
+  }
+
+  .final-vs { display:flex; align-items:center; justify-content:center; gap:14px; margin: 6px 0; }
+  .final-team { text-align:center; cursor:pointer; border:2px solid transparent; border-radius:8px; padding:6px 8px; transition: all .15s; }
+  .final-team:hover { border-color:#ffcc00; background: rgba(255,204,0,0.1); }
+  .final-team.selected { border-color:#ffcc00; background: rgba(255,204,0,0.2); }
+  .final-team .flag { font-size: 1.8em; display:block; }
+  .final-team .team-name { font-size: 0.78em; margin-top:4px; white-space:normal; }
+  .vs-label { color:#ffcc00; font-weight:bold; font-size:0.85em; }
+
+  .champion-name {
+    font-size: 1.3em;
+    font-weight: 900;
+    color: #ffcc00;
+    text-shadow: 1px 1px 3px rgba(0,0,0,.6);
+    margin-top: 6px;
+  }
+
+  .empty-hint { font-size: 0.78em; color: #777; font-style: italic; }
+
+  @media (max-width: 1500px) {
+    .tournament-wrapper { min-width: 1500px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <h1>FIFA WORLD CUP 2026</h1>
+    <p>Haz clic en un equipo para que avance — llave de 16avos (32 equipos)</p>
+    <div class="controls">
+      <button class="reset-btn" onclick="resetTournament()">🔄 Reiniciar Torneo</button>
+      <button class="download-btn" id="download-btn" onclick="downloadBracket()">⬇️ Descargar Pronóstico</button>
+    </div>
+  </div>
+
+  <div id="capture-area">
+    <div class="scroll-wrap">
+      <div class="tournament-wrapper">
+        <div class="bracket-side left" id="side-left"></div>
+        <div class="center-col" id="center-col"></div>
+        <div class="bracket-side right" id="side-right"></div>
+      </div>
+    </div>
+    <div class="capture-footer" id="capture-footer"></div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script>
+  const FLAGS = {
+    'Germany':'🇩🇪','Paraguay':'🇵🇾','France':'🇫🇷','Sweden':'🇸🇪',
+    'South Africa':'🇿🇦','Canada':'🇨🇦','Netherlands':'🇳🇱','Morocco':'🇲🇦',
+    'Portugal':'🇵🇹','Croatia':'🇭🇷','Spain':'🇪🇸','Austria':'🇦🇹',
+    'USA':'🇺🇸','Bosnia':'🇧🇦','Belgium':'🇧🇪','Senegal':'🇸🇳',
+    'Brazil':'🇧🇷','Japan':'🇯🇵','Ivory Coast':'🇨🇮','Norway':'🇳🇴',
+    'Mexico':'🇲🇽','Ecuador':'🇪🇨','England':'🏴','DR Congo':'🇨🇩',
+    'Argentina':'🇦🇷','Cape Verde':'🇨🇻','Australia':'🇦🇺','Egypt':'🇪🇬',
+    'Switzerland':'🇨🇭','Algeria':'🇩🇿','Colombia':'🇨🇴','Ghana':'🇬🇭'
+  };
+
+  const LEFT_R32 = [
+    ['Germany','Paraguay'],
+    ['France','Sweden'],
+    ['South Africa','Canada'],
+    ['Netherlands','Morocco'],
+    ['Portugal','Croatia'],
+    ['Spain','Austria'],
+    ['USA','Bosnia'],
+    ['Belgium','Senegal']
+  ];
+
+  const RIGHT_R32 = [
+    ['Brazil','Japan'],
+    ['Ivory Coast','Norway'],
+    ['Mexico','Ecuador'],
+    ['England','DR Congo'],
+    ['Argentina','Cape Verde'],
+    ['Australia','Egypt'],
+    ['Switzerland','Algeria'],
+    ['Colombia','Ghana']
+  ];
+
+  const ROUND_ORDER = ['r32','r16','qf','sf'];
+  const ROUND_LABELS = { r32:'16avos', r16:'8avos', qf:'4tos', sf:'semis' };
+
+  function emptySide(r32data) {
+    return {
+      r32: JSON.parse(JSON.stringify(r32data)),
+      r16: Array.from({length:4}, () => [null,null]),
+      qf:  Array.from({length:2}, () => [null,null]),
+      sf:  [[null,null]]
+    };
+  }
+
+  let state = {};
+
+  function initTournament() {
+    state = {
+      left: emptySide(LEFT_R32),
+      right: emptySide(RIGHT_R32),
+      winners: { left: {r32:{},r16:{},qf:{},sf:{}}, right: {r32:{},r16:{},qf:{},sf:{}} },
+      final: [null,null],
+      finalWinner: null,
+      champion: null
+    };
+    render();
+  }
+
+  function selectWinner(side, round, matchIdx, teamIdx) {
+    const team = state[side][round][matchIdx][teamIdx];
+    if (!team) return;
+
+    state.winners[side][round][matchIdx] = team;
+    const idx = ROUND_ORDER.indexOf(round);
+
+    if (idx < ROUND_ORDER.length - 1) {
+      const nextRound = ROUND_ORDER[idx+1];
+      const nextMatchIdx = Math.floor(matchIdx/2);
+      const position = matchIdx % 2;
+      state[side][nextRound][nextMatchIdx][position] = team;
+      clearDownstreamSide(side, nextRound, nextMatchIdx);
+    } else {
+      // sf -> final
+      const position = side === 'left' ? 0 : 1;
+      state.final[position] = team;
+      clearFinalDownstream();
+    }
+    render();
+  }
+
+  function clearDownstreamSide(side, round, matchIdx) {
+    delete state.winners[side][round][matchIdx];
+    const idx = ROUND_ORDER.indexOf(round);
+    if (idx < ROUND_ORDER.length - 1) {
+      const nextRound = ROUND_ORDER[idx+1];
+      const nextMatchIdx = Math.floor(matchIdx/2);
+      const position = matchIdx % 2;
+      if (state[side][nextRound][nextMatchIdx][position] !== null) {
+        state[side][nextRound][nextMatchIdx][position] = null;
+        clearDownstreamSide(side, nextRound, nextMatchIdx);
+      }
+    } else {
+      const position = side === 'left' ? 0 : 1;
+      if (state.final[position] !== null) {
+        state.final[position] = null;
+        clearFinalDownstream();
+      }
+    }
+  }
+
+  function clearFinalDownstream() {
+    state.finalWinner = null;
+    state.champion = null;
+  }
+
+  function selectFinalWinner(teamIdx) {
+    const team = state.final[teamIdx];
+    if (!team) return;
+    state.finalWinner = team;
+    state.champion = team;
+    render();
+  }
+
+  function resetTournament() {
+    if (confirm('¿Deseas reiniciar el torneo?')) initTournament();
+  }
+
+  async function downloadBracket() {
+    const btn = document.getElementById('download-btn');
+    const originalLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = '⏳ Generando imagen...';
+
+    const scrollWrap = document.querySelector('.scroll-wrap');
+    const originalOverflow = scrollWrap.style.overflow;
+    const originalScrollLeft = scrollWrap.scrollLeft;
+    scrollWrap.style.overflow = 'visible';
+    scrollWrap.scrollLeft = 0;
+
+    const footer = document.getElementById('capture-footer');
+    const fecha = new Date().toLocaleDateString('es-PE', { day:'numeric', month:'long', year:'numeric' });
+    footer.textContent = `Mi pronóstico — generado el ${fecha}`;
+
+    try {
+      const target = document.getElementById('capture-area');
+      const canvas = await html2canvas(target, {
+        backgroundColor: '#0d0d0d',
+        scale: 2,
+        useCORS: true
+      });
+
+      const link = document.createElement('a');
+      link.download = 'mi-pronostico-mundial-2026.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+    } catch (err) {
+      alert('Hubo un problema generando la imagen. Intenta de nuevo.');
+      console.error(err);
+    } finally {
+      scrollWrap.style.overflow = originalOverflow;
+      scrollWrap.scrollLeft = originalScrollLeft;
+      footer.textContent = '';
+      btn.disabled = false;
+      btn.textContent = originalLabel;
+    }
+  }
+
+  // ---------- RENDER ----------
+
+  function render() {
+    renderSide('left');
+    renderSide('right');
+    renderCenter();
+  }
+
+  function renderSide(side) {
+    const container = document.getElementById(side === 'left' ? 'side-left' : 'side-right');
+    container.innerHTML = '';
+
+    const order = side === 'left' ? ROUND_ORDER : [...ROUND_ORDER].reverse();
+
+    order.forEach((round, i) => {
+      const wrapper = document.createElement('div');
+      wrapper.className = 'round-wrapper';
+
+      const col = document.createElement('div');
+      col.className = 'round-col';
+
+      const matches = state[side][round];
+      matches.forEach((match, matchIdx) => {
+        const cell = document.createElement('div');
+        cell.className = 'cell';
+        cell.appendChild(buildMatchBox(side, round, matchIdx, match));
+        col.appendChild(cell);
+      });
+
+      wrapper.appendChild(col);
+
+      const label = document.createElement('div');
+      label.className = 'round-label';
+      label.textContent = ROUND_LABELS[round];
+      wrapper.appendChild(label);
+
+      container.appendChild(wrapper);
+
+      // connector after this round (toward center)
+      const isLast = i === order.length - 1;
+      const connCount = isLast ? 1 : matches.length / 2;
+      const connType = isLast ? 'straight' : 'merge';
+      const connector = buildConnector(connCount, connType, side === 'right');
+      container.appendChild(connector);
+    });
+  }
+
+  function buildMatchBox(side, round, matchIdx, match) {
+    const box = document.createElement('div');
+    box.className = 'match-box';
+
+    match.forEach((team, teamIdx) => {
+      const row = document.createElement('div');
+      if (team) {
+        row.className = 'team';
+        const isWinner = state.winners[side][round][matchIdx] === team;
+        if (isWinner) row.classList.add('selected');
+        row.innerHTML = `<span class="flag">${FLAGS[team] || '⚽'}</span><span class="team-name">${team}</span>${isWinner ? '<span class="check">✓</span>' : ''}`;
+        row.addEventListener('click', () => selectWinner(side, round, matchIdx, teamIdx));
+      } else {
+        row.className = 'team disabled';
+        row.innerHTML = `<span class="flag">–</span><span class="team-name empty-hint">Por definir</span>`;
+      }
+      box.appendChild(row);
+    });
+
+    return box;
+  }
+
+  function buildConnector(count, type, mirrored) {
+    const col = document.createElement('div');
+    col.className = 'connector-col' + (mirrored ? ' mirror' : '');
+
+    for (let i = 0; i < count; i++) {
+      const cell = document.createElement('div');
+      cell.className = 'conn-cell';
+      if (type === 'straight') {
+        cell.innerHTML = '<div class="line h-straight"></div>';
+      } else {
+        cell.innerHTML = `
+          <div class="line h-top"></div>
+          <div class="line h-bottom"></div>
+          <div class="line v-line"></div>
+          <div class="line h-out"></div>
+        `;
+      }
+      col.appendChild(cell);
+    }
+    return col;
+  }
+
+  function renderCenter() {
+    const center = document.getElementById('center-col');
+    const [a, b] = state.final;
+
+    if (state.champion) {
+      const flag = FLAGS[state.champion] || '⚽';
+      center.innerHTML = `
+        <div class="center-title">Campeón Mundial</div>
+        <div class="trophy">🏆</div>
+        <div class="final-box">
+          <div style="font-size:2.2em;">${flag}</div>
+          <div class="champion-name">${state.champion}</div>
+        </div>
+      `;
+    } else if (a && b) {
+      center.innerHTML = `
+        <div class="center-title">Final</div>
+        <div class="trophy">🏆</div>
+        <div class="final-box">
+          <div class="final-vs">
+            <div class="final-team" id="final-team-0">
+              <span class="flag">${FLAGS[a] || '⚽'}</span>
+              <div class="team-name">${a}</div>
+            </div>
+            <div class="vs-label">VS</div>
+            <div class="final-team" id="final-team-1">
+              <span class="flag">${FLAGS[b] || '⚽'}</span>
+              <div class="team-name">${b}</div>
+            </div>
+          </div>
+          <div class="empty-hint">Elige al campeón</div>
+        </div>
+      `;
+      document.getElementById('final-team-0').addEventListener('click', () => selectFinalWinner(0));
+      document.getElementById('final-team-1').addEventListener('click', () => selectFinalWinner(1));
+    } else {
+      center.innerHTML = `
+        <div class="center-title">Campeón Mundial</div>
+        <div class="trophy">🏆</div>
+        <div class="empty-hint">Completa ambos lados<br>para definir la final</div>
+      `;
+    }
+  }
+
+  initTournament();
+</script>
+</body>
+</html>
